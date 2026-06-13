@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wordsmith — the shape-shifting word game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Lilita+One&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="aurora"></div>
+
+  <main class="game" id="game">
+    <header class="topbar">
+      <h1 class="logo">Word<span>smith</span></h1>
+      <div class="stats">
+        <div class="stat" id="scoreBox">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score">0</span>
+        </div>
+        <div class="stat" id="bestBox">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best">0</span>
+        </div>
+        <div class="stat lives" id="livesBox">
+          <span class="stat-label">Lives</span>
+          <span class="stat-value" id="lives">♥ ♥ ♥</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="timer-wrap">
+      <div class="timer-bar" id="timerBar"></div>
+      <span class="timer-text" id="timerText">15.0s</span>
+    </div>
+
+    <section class="instruction" id="instruction" aria-live="polite">
+      Press <strong>Start</strong> to play!
+    </section>
+
+    <section class="word" id="word" aria-label="current word"></section>
+
+    <section class="message" id="message" aria-live="assertive"></section>
+
+    <section class="controls">
+      <button class="btn btn-primary" id="startBtn">Start Game</button>
+      <button class="btn btn-ghost" id="skipBtn" disabled>
+        Skip turn <small>(−1 life)</small>
+      </button>
+      <button class="btn btn-ghost" id="restartBtn">Restart</button>
+    </section>
+
+    <section class="how">
+      <details>
+        <summary>How to play</summary>
+        <ul>
+          <li>Each turn you're told to <b>change</b> a specific letter, <b>add</b> a letter, or <b>remove</b> a letter.</li>
+          <li>To <b>change</b>: click the highlighted slot, then type / pick the new letter.</li>
+          <li>To <b>add</b>: click any gap (or a slot to insert before it) and type a letter — word may grow to 8.</li>
+          <li>To <b>remove</b>: click a letter to delete it — word may shrink to 4.</li>
+          <li>Every move must form a <b>real dictionary word</b>. A bad word costs a life and reverts the word.</li>
+          <li>Valid turn = <b>+1 point</b> and <b>+5 seconds</b> (max 60s). Run out of lives or time and it's game over.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+
+  <div class="overlay hidden" id="overlay">
+    <div class="overlay-card">
+      <h2 id="overTitle">Game Over</h2>
+      <p id="overText"></p>
+      <button class="btn btn-primary" id="overBtn">Play again</button>
+    </div>
+  </div>
+
+  <script src="words.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
