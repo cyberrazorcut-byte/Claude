@@ -29,6 +29,9 @@
   const MAX_TIME = 60;
   const TIME_BONUS = 5;
   const START_LIVES = 3;
+  // Relative odds when picking a turn type. "change" is favoured so the
+  // majority of turns are letter changes; add/remove stay an occasional spice.
+  const WEIGHTS = { change: 6, add: 1, remove: 1 };
 
   // ---- DOM --------------------------------------------------------------
   const el = (id) => document.getElementById(id);
@@ -55,6 +58,7 @@
       insertIndex: -1,   // chosen gap (add turns)
       staged: false,     // a legal move has been prepared
       locked: false,     // input frozen during the invalid-word reveal
+      lastMove: null,    // type of the previous successful move (anti-loop)
       score: 0,
       lives: START_LIVES,
       time: START_TIME,
@@ -101,17 +105,62 @@
     return false;
   }
 
+  function weightedPick(types) {
+    const total = types.reduce((s, t) => s + (WEIGHTS[t] || 1), 0);
+    let r = Math.random() * total;
+    for (const t of types) {
+      r -= WEIGHTS[t] || 1;
+      if (r < 0) return t;
+    }
+    return types[types.length - 1];
+  }
+
+  // Replace the current word with a fresh, solvable one and reward some time.
+  // Used when the word has painted itself into a corner with no legal moves.
+  function rerollWord(reason) {
+    let next = state.word;
+    let guard = 0;
+    do {
+      next = pick(STARTERS);
+    } while (
+      guard++ < 50 &&
+      (next === state.word ||
+        (!changeablePositions(next).length && !canAdd(next) && !canRemove(next)))
+    );
+    state.word = next;
+    state.lastMove = null;
+    state.time = Math.min(MAX_TIME, state.time + TIME_BONUS);
+    updateTimer();
+    flash(`${reason} New word — “${next.toUpperCase()}”  +${TIME_BONUS}s`, "good");
+  }
+
   function chooseInstruction() {
-    const w = state.word;
+    let w = state.word;
+    let changePositions = changeablePositions(w);
+
+    // Dead end: no change, add, or remove yields a valid word. Swap the word
+    // for a fresh one and gift some time instead of forcing a guaranteed loss.
+    if (!changePositions.length && !canAdd(w) && !canRemove(w)) {
+      rerollWord("No moves left!");
+      w = state.word;
+      changePositions = changeablePositions(w);
+    }
+
+    // Candidate turn types, each guaranteed to have at least one valid result.
     const options = [];
-    const changePositions = changeablePositions(w);
     if (changePositions.length) options.push("change");
     if (canAdd(w)) options.push("add");
     if (canRemove(w)) options.push("remove");
 
-    // Fallback: if somehow nothing is solvable, still ask for a change so the
-    // player can decide to spend a life.
-    const type = options.length ? pick(options) : "change";
+    // Anti-loop: don't let the player farm points by adding then removing the
+    // same letter (or vice versa). Never follow an add with a remove, or a
+    // remove with an add — unless that would leave no playable turn at all.
+    let allowed = options.slice();
+    if (state.lastMove === "add") allowed = allowed.filter((t) => t !== "remove");
+    if (state.lastMove === "remove") allowed = allowed.filter((t) => t !== "add");
+    if (!allowed.length) allowed = options;
+
+    const type = allowed.length ? weightedPick(allowed) : "change";
 
     state.type = type;
     state.changePos = -1;
@@ -312,6 +361,7 @@
     if (isWord(candidate) && candidate !== state.word) {
       // success
       state.word = candidate;
+      state.lastMove = state.type;
       state.score += 1;
       state.time = Math.min(MAX_TIME, state.time + TIME_BONUS);
       flash(`“${candidate.toUpperCase()}” ✓  +1  +${TIME_BONUS}s`, "good");
@@ -505,5 +555,10 @@
   dom.skipBtn.addEventListener("click", skipTurn);
 
   // expose a tiny bit for debugging
-  window.__wordsmith = { isWord, STARTERS, DICT };
+  window.__wordsmith = {
+    isWord, STARTERS, DICT,
+    // test hooks
+    _state: () => state,
+    _choose: chooseInstruction,
+  };
 })();
